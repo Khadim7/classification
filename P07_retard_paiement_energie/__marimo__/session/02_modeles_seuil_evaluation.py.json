@@ -8,14 +8,7 @@
     {
       "id": "Hbol",
       "code_hash": "a6ac2460a5989aceaf8e23d97811f108",
-      "outputs": [
-        {
-          "type": "data",
-          "data": {
-            "text/html": "<div style='display: flex;flex: 1;flex-direction: column;justify-content: flex-start;align-items: normal;flex-wrap: nowrap;gap: 0.5rem'><marimo-ui-element object-id='Hbol-1' random-id='e7b58e3f-460a-d99a-0c44-b15326550b86'><marimo-anywidget data-initial-value='{&quot;model_id&quot;:&quot;27b5511b1808421797f8deaf5bdd4278&quot;}' data-label='null' data-model-id='&quot;27b5511b1808421797f8deaf5bdd4278&quot;'></marimo-anywidget></marimo-ui-element></div>"
-          }
-        }
-      ],
+      "outputs": [],
       "console": []
     },
     {
