@@ -1,0 +1,354 @@
+{
+  "version": "1",
+  "metadata": {
+    "marimo_version": "0.26.1",
+    "script_metadata_hash": null
+  },
+  "cells": [
+    {
+      "id": "Hbol",
+      "code_hash": "791c923a27bf3aa96e90c244bb4be8ae",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/html": "<div style='display: flex;flex: 1;flex-direction: column;justify-content: flex-start;align-items: normal;flex-wrap: nowrap;gap: 0.5rem'><marimo-ui-element object-id='Hbol-1' random-id='61be96a3-3bf4-f918-41e4-35842b0ef080'><marimo-anywidget data-initial-value='{&quot;model_id&quot;:&quot;2ba7a9158d554f1db7ff6c8cb03d112a&quot;}' data-label='null' data-model-id='&quot;2ba7a9158d554f1db7ff6c8cb03d112a&quot;'></marimo-anywidget></marimo-ui-element></div>"
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "MJUe",
+      "code_hash": "5aa6dbac6a3a638ecb1cabbcdf9c8c51",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><h1 id=\"projet-09-predire-limmobilisation-dun-bus-sous-14-jours\">Projet 09 : pr\u00e9dire l'immobilisation d'un bus sous 14 jours</h1>\n<span class=\"paragraph\"><strong>Partie 2 sur 2 : choisir un mod\u00e8le, d\u00e9cider qui inspecter, mesurer ce que \u00e7a rapporte</strong></span>\n<span class=\"paragraph\">Entr\u00e9e : le fichier nettoy\u00e9 produit par le notebook 1, une ligne par bus.</span>\n<span class=\"paragraph\">R\u00e8gle de travail : le jeu de test est l'examen final. On ne l'ouvre qu'une seule fois, \u00e0 la fin.</span></span>"
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "vblA",
+      "code_hash": "1504940dde34fdf8c434fa6ffccc6c22",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><h2 id=\"lenjeu-en-clair\">L'enjeu, en clair</h2>\n<span class=\"paragraph\">\u00c0 chaque contr\u00f4le, la maintenance doit d\u00e9cider <strong>quels bus envoyer au garage avant qu'ils ne tombent en panne</strong> dans les 14 jours. Le mod\u00e8le aide \u00e0 choisir. Il peut se tromper de deux fa\u00e7ons :</span>\n<table>\n<thead>\n<tr>\n<th>Type d'erreur</th>\n<th>Ce qui se passe</th>\n<th>Co\u00fbt</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Panne rat\u00e9e (faux n\u00e9gatif)</td>\n<td>Le bus n'est pas signal\u00e9 et tombe en panne : service coup\u00e9, d\u00e9pannage en urgence, voyageurs laiss\u00e9s \u00e0 quai</td>\n<td>8</td>\n</tr>\n<tr>\n<td>Alerte inutile (faux positif)</td>\n<td>Le bus est signal\u00e9, inspect\u00e9, et tout allait bien : quelques heures de m\u00e9canicien et de bus indisponible</td>\n<td>2</td>\n</tr>\n</tbody>\n</table>\n<span class=\"paragraph\"><strong>Rater une panne co\u00fbte 4 fois plus cher qu'une inspection inutile.</strong> C'est la logique du d\u00e9tecteur de fum\u00e9e : on accepte quelques fausses alarmes pour ne pas manquer le vrai incendie. Mais pas \u00e0 n'importe quel prix : inspecter tous les bus tout le temps co\u00fbterait aussi tr\u00e8s cher. Tout le travail ci-dessous cherche le bon \u00e9quilibre.</span></span>"
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "bkHC",
+      "code_hash": "36e3bbbd796ea1148c2f1eeb53a9f6f3",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><h2 id=\"le-vocabulaire-sans-jargon\">Le vocabulaire, sans jargon</h2>\n<table>\n<thead>\n<tr>\n<th>Terme</th>\n<th>Ce que \u00e7a veut dire ici</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td><strong>Probabilit\u00e9</strong> (le score)</td>\n<td>Le risque d'immobilisation estim\u00e9 par le mod\u00e8le pour un bus, comme une pr\u00e9vision m\u00e9t\u00e9o : \u00ab 30 % de risque de pluie \u00bb</td>\n</tr>\n<tr>\n<td><strong>Seuil</strong></td>\n<td>La r\u00e8gle de d\u00e9cision : on envoie le bus au garage d\u00e8s que son risque d\u00e9passe ce seuil</td>\n</tr>\n<tr>\n<td><strong>Rappel</strong></td>\n<td>Sur 100 bus qui allaient \u00eatre immobilis\u00e9s, combien le mod\u00e8le en a <strong>rep\u00e9r\u00e9s</strong></td>\n</tr>\n<tr>\n<td><strong>Pr\u00e9cision</strong></td>\n<td>Sur 100 bus signal\u00e9s, combien allaient <strong>vraiment</strong> \u00eatre immobilis\u00e9s (le reste, ce sont des inspections inutiles)</td>\n</tr>\n<tr>\n<td><strong>AP</strong> (pr\u00e9cision moyenne)</td>\n<td>Une note de 0 \u00e0 1 : le mod\u00e8le met-il les bus vraiment \u00e0 risque <strong>en haut de la liste</strong> ? Le hasard donne le taux d'immobilisations, 1 est parfait</td>\n</tr>\n<tr>\n<td><strong>Validation crois\u00e9e</strong></td>\n<td>Des examens blancs : le train est coup\u00e9 en 5 parts, chacune sert \u00e0 son tour d'examen pour le mod\u00e8le appris sur les 4 autres</td>\n</tr>\n</tbody>\n</table>\n<span class=\"paragraph\"><strong>Rappel et pr\u00e9cision tirent en sens contraire.</strong> Signaler beaucoup de bus donne un rappel \u00e9lev\u00e9 mais une pr\u00e9cision faible (beaucoup d'inspections inutiles).\nSignaler peu de bus donne des alertes fiables mais des pannes rat\u00e9es. Le co\u00fbt de chaque erreur dit o\u00f9 s'arr\u00eater.</span></span>"
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "lEQa",
+      "code_hash": "f68be8bfc4e15e67d0fe24affe825d79",
+      "outputs": [
+        {
+          "type": "error",
+          "ename": "exception",
+          "evalue": "[Errno 2] No such file or directory: '/home/khadimnm/Documents/IPSL/Cours/Apprentissage-Supervise/TP/classification/P09_maintenance_bus/data/P09_maintenance_bus_propre.csv'",
+          "traceback": "<span class=\"codehilite\"><div class=\"highlight\"><pre><span></span><span class=\"gt\">Traceback (most recent call last):</span>\n  File <span class=\"nb\">\"/tmp/marimo_14415/__marimo__cell_lEQa_.py\"</span>, line <span class=\"m\">1</span>, in <span class=\"n\">&lt;module&gt;</span>\n<span class=\"w\">    </span><span class=\"n\">donnees</span> <span class=\"o\">=</span> <span class=\"n\">pd</span><span class=\"o\">.</span><span class=\"n\">read_csv</span><span class=\"p\">(</span><span class=\"n\">mo</span><span class=\"o\">.</span><span class=\"n\">notebook_dir</span><span class=\"p\">()</span> <span class=\"o\">/</span> <span class=\"s2\">\"data\"</span> <span class=\"o\">/</span> <span class=\"s2\">\"P09_maintenance_bus_propre.csv\"</span><span class=\"p\">)</span>\n  File <span class=\"nb\">\"/home/khadimnm/Documents/IPSL/Cours/Apprentissage-Supervise/TP/classification/.venv/lib/python3.15/site-packages/pandas/io/parsers/readers.py\"</span>, line <span class=\"m\">1876</span>, in <span class=\"n\">read_csv</span>\n<span class=\"w\">    </span><span class=\"k\">return</span> <span class=\"n\">_read</span><span class=\"p\">(</span><span class=\"n\">filepath_or_buffer</span><span class=\"p\">,</span> <span class=\"n\">kwds</span><span class=\"p\">)</span>\n  File <span class=\"nb\">\"/home/khadimnm/Documents/IPSL/Cours/Apprentissage-Supervise/TP/classification/.venv/lib/python3.15/site-packages/pandas/io/parsers/readers.py\"</span>, line <span class=\"m\">425</span>, in <span class=\"n\">_read</span>\n<span class=\"w\">    </span><span class=\"n\">parser</span> <span class=\"o\">=</span> <span class=\"n\">TextFileReader</span><span class=\"p\">(</span><span class=\"n\">filepath_or_buffer</span><span class=\"p\">,</span> <span class=\"o\">**</span><span class=\"n\">kwds</span><span class=\"p\">)</span>\n  File <span class=\"nb\">\"/home/khadimnm/Documents/IPSL/Cours/Apprentissage-Supervise/TP/classification/.venv/lib/python3.15/site-packages/pandas/io/parsers/readers.py\"</span>, line <span class=\"m\">2731</span>, in <span class=\"n\">__init__</span>\n<span class=\"w\">    </span><span class=\"bp\">self</span><span class=\"o\">.</span><span class=\"n\">_engine</span> <span class=\"o\">=</span> <span class=\"bp\">self</span><span class=\"o\">.</span><span class=\"n\">_make_engine</span><span class=\"p\">(</span><span class=\"n\">f</span><span class=\"p\">,</span> <span class=\"bp\">self</span><span class=\"o\">.</span><span class=\"n\">engine</span><span class=\"p\">)</span>\n<span class=\"w\">                   </span><span class=\"pm\">~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^</span>\n  File <span class=\"nb\">\"/home/khadimnm/Documents/IPSL/Cours/Apprentissage-Supervise/TP/classification/.venv/lib/python3.15/site-packages/pandas/io/parsers/readers.py\"</span>, line <span class=\"m\">2998</span>, in <span class=\"n\">_make_engine</span>\n<span class=\"w\">    </span><span class=\"bp\">self</span><span class=\"o\">.</span><span class=\"n\">handles</span> <span class=\"o\">=</span> <span class=\"n\">get_handle</span><span class=\"p\">(</span>\n<span class=\"w\">                   </span><span class=\"pm\">~~~~~~~~~~^</span>\n<span class=\"w\">    </span>    <span class=\"n\">f</span><span class=\"p\">,</span>\n<span class=\"w\">        </span><span class=\"pm\">^^</span>\n<span class=\"w\">    </span><span class=\"o\">...&lt;</span><span class=\"mi\">6</span> <span class=\"n\">lines</span><span class=\"o\">&gt;...</span>\n<span class=\"w\">    </span>    <span class=\"n\">storage_options</span><span class=\"o\">=</span><span class=\"bp\">self</span><span class=\"o\">.</span><span class=\"n\">options</span><span class=\"o\">.</span><span class=\"n\">get</span><span class=\"p\">(</span><span class=\"s2\">\"storage_options\"</span><span class=\"p\">,</span> <span class=\"kc\">None</span><span class=\"p\">),</span>\n<span class=\"w\">        </span><span class=\"pm\">^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^</span>\n<span class=\"w\">    </span><span class=\"p\">)</span>\n<span class=\"w\">    </span><span class=\"pm\">^</span>\n  File <span class=\"nb\">\"/home/khadimnm/Documents/IPSL/Cours/Apprentissage-Supervise/TP/classification/.venv/lib/python3.15/site-packages/pandas/io/common.py\"</span>, line <span class=\"m\">954</span>, in <span class=\"n\">get_handle</span>\n<span class=\"w\">    </span><span class=\"n\">handle</span> <span class=\"o\">=</span> <span class=\"nb\">open</span><span class=\"p\">(</span><span class=\"n\">handle</span><span class=\"p\">,</span> <span class=\"n\">ioargs</span><span class=\"o\">.</span><span class=\"n\">mode</span><span class=\"p\">)</span>\n<span class=\"gr\">FileNotFoundError</span>: <span class=\"n\">[Errno 2] No such file or directory: '/home/khadimnm/Documents/IPSL/Cours/Apprentissage-Supervise/TP/classification/P09_maintenance_bus/data/P09_maintenance_bus_propre.csv'</span>\n</pre></div>\n</span>"
+        }
+      ],
+      "console": [
+        {
+          "type": "stream",
+          "name": "stderr",
+          "text": "<span class=\"codehilite\"><div class=\"highlight\"><pre><span></span><span class=\"gt\">Traceback (most recent call last):</span>\n  File <span class=\"nb\">\"/tmp/marimo_14415/__marimo__cell_lEQa_.py\"</span>, line <span class=\"m\">1</span>, in <span class=\"n\">&lt;module&gt;</span>\n<span class=\"w\">    </span><span class=\"n\">donnees</span> <span class=\"o\">=</span> <span class=\"n\">pd</span><span class=\"o\">.</span><span class=\"n\">read_csv</span><span class=\"p\">(</span><span class=\"n\">mo</span><span class=\"o\">.</span><span class=\"n\">notebook_dir</span><span class=\"p\">()</span> <span class=\"o\">/</span> <span class=\"s2\">\"data\"</span> <span class=\"o\">/</span> <span class=\"s2\">\"P09_maintenance_bus_propre.csv\"</span><span class=\"p\">)</span>\n  File <span class=\"nb\">\"/home/khadimnm/Documents/IPSL/Cours/Apprentissage-Supervise/TP/classification/.venv/lib/python3.15/site-packages/pandas/io/parsers/readers.py\"</span>, line <span class=\"m\">1876</span>, in <span class=\"n\">read_csv</span>\n<span class=\"w\">    </span><span class=\"k\">return</span> <span class=\"n\">_read</span><span class=\"p\">(</span><span class=\"n\">filepath_or_buffer</span><span class=\"p\">,</span> <span class=\"n\">kwds</span><span class=\"p\">)</span>\n  File <span class=\"nb\">\"/home/khadimnm/Documents/IPSL/Cours/Apprentissage-Supervise/TP/classification/.venv/lib/python3.15/site-packages/pandas/io/parsers/readers.py\"</span>, line <span class=\"m\">425</span>, in <span class=\"n\">_read</span>\n<span class=\"w\">    </span><span class=\"n\">parser</span> <span class=\"o\">=</span> <span class=\"n\">TextFileReader</span><span class=\"p\">(</span><span class=\"n\">filepath_or_buffer</span><span class=\"p\">,</span> <span class=\"o\">**</span><span class=\"n\">kwds</span><span class=\"p\">)</span>\n  File <span class=\"nb\">\"/home/khadimnm/Documents/IPSL/Cours/Apprentissage-Supervise/TP/classification/.venv/lib/python3.15/site-packages/pandas/io/parsers/readers.py\"</span>, line <span class=\"m\">2731</span>, in <span class=\"n\">__init__</span>\n<span class=\"w\">    </span><span class=\"bp\">self</span><span class=\"o\">.</span><span class=\"n\">_engine</span> <span class=\"o\">=</span> <span class=\"bp\">self</span><span class=\"o\">.</span><span class=\"n\">_make_engine</span><span class=\"p\">(</span><span class=\"n\">f</span><span class=\"p\">,</span> <span class=\"bp\">self</span><span class=\"o\">.</span><span class=\"n\">engine</span><span class=\"p\">)</span>\n<span class=\"w\">                   </span><span class=\"pm\">~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^</span>\n  File <span class=\"nb\">\"/home/khadimnm/Documents/IPSL/Cours/Apprentissage-Supervise/TP/classification/.venv/lib/python3.15/site-packages/pandas/io/parsers/readers.py\"</span>, line <span class=\"m\">2998</span>, in <span class=\"n\">_make_engine</span>\n<span class=\"w\">    </span><span class=\"bp\">self</span><span class=\"o\">.</span><span class=\"n\">handles</span> <span class=\"o\">=</span> <span class=\"n\">get_handle</span><span class=\"p\">(</span>\n<span class=\"w\">                   </span><span class=\"pm\">~~~~~~~~~~^</span>\n<span class=\"w\">    </span>    <span class=\"n\">f</span><span class=\"p\">,</span>\n<span class=\"w\">        </span><span class=\"pm\">^^</span>\n<span class=\"w\">    </span><span class=\"o\">...&lt;</span><span class=\"mi\">6</span> <span class=\"n\">lines</span><span class=\"o\">&gt;...</span>\n<span class=\"w\">    </span>    <span class=\"n\">storage_options</span><span class=\"o\">=</span><span class=\"bp\">self</span><span class=\"o\">.</span><span class=\"n\">options</span><span class=\"o\">.</span><span class=\"n\">get</span><span class=\"p\">(</span><span class=\"s2\">\"storage_options\"</span><span class=\"p\">,</span> <span class=\"kc\">None</span><span class=\"p\">),</span>\n<span class=\"w\">        </span><span class=\"pm\">^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^</span>\n<span class=\"w\">    </span><span class=\"p\">)</span>\n<span class=\"w\">    </span><span class=\"pm\">^</span>\n  File <span class=\"nb\">\"/home/khadimnm/Documents/IPSL/Cours/Apprentissage-Supervise/TP/classification/.venv/lib/python3.15/site-packages/pandas/io/common.py\"</span>, line <span class=\"m\">954</span>, in <span class=\"n\">get_handle</span>\n<span class=\"w\">    </span><span class=\"n\">handle</span> <span class=\"o\">=</span> <span class=\"nb\">open</span><span class=\"p\">(</span><span class=\"n\">handle</span><span class=\"p\">,</span> <span class=\"n\">ioargs</span><span class=\"o\">.</span><span class=\"n\">mode</span><span class=\"p\">)</span>\n<span class=\"gr\">FileNotFoundError</span>: <span class=\"n\">[Errno 2] No such file or directory: '/home/khadimnm/Documents/IPSL/Cours/Apprentissage-Supervise/TP/classification/P09_maintenance_bus/data/P09_maintenance_bus_propre.csv'</span>\n</pre></div>\n</span>",
+          "mimetype": "application/vnd.marimo+traceback"
+        }
+      ]
+    },
+    {
+      "id": "PKri",
+      "code_hash": "c40579b72e448dbfd0d8f7b41a78c805",
+      "outputs": [
+        {
+          "type": "error",
+          "ename": "exception",
+          "evalue": "An ancestor raised an exception (FileNotFoundError): ",
+          "traceback": null
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "Xref",
+      "code_hash": "1cf588a87eb952b27202345fc4f7da8f",
+      "outputs": [
+        {
+          "type": "error",
+          "ename": "exception",
+          "evalue": "An ancestor raised an exception (FileNotFoundError): ",
+          "traceback": null
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "SFPL",
+      "code_hash": "ebec1783e9e41437be7cdb0d566d00bf",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><h2 id=\"pretraitement-preparer-les-donnees-sans-tricher\">Pr\u00e9traitement : pr\u00e9parer les donn\u00e9es sans tricher</h2>\n<table>\n<thead>\n<tr>\n<th>Colonnes</th>\n<th>Traitement</th>\n<th>Pourquoi</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>9 num\u00e9riques</td>\n<td>valeur manquante remplac\u00e9e par la <strong>m\u00e9diane</strong>, puis mise \u00e0 la m\u00eame \u00e9chelle</td>\n<td>la m\u00e9diane est la valeur typique, peu sensible aux extr\u00eames ; sans m\u00eame \u00e9chelle, l'\u00e2ge (0 \u00e0 15) \u00e9craserait le kilom\u00e9trage (jusqu'\u00e0 650 000)</td>\n</tr>\n<tr>\n<td><code>depot</code>, <code>type_bus</code></td>\n<td>valeur manquante remplac\u00e9e par la plus fr\u00e9quente, puis une colonne 0/1 par modalit\u00e9</td>\n<td>un mod\u00e8le ne lit que des nombres, et un d\u00e9p\u00f4t n'est pas \u00ab plus grand \u00bb qu'un autre</td>\n</tr>\n</tbody>\n</table>\n<span class=\"paragraph\"><strong>Un seul <code>Pipeline</code> par mod\u00e8le.</strong> La m\u00e9diane et l'\u00e9chelle sont calcul\u00e9es sur le train seulement, et recalcul\u00e9es \u00e0 chaque examen blanc.\nSi on les calculait sur tout le fichier, le mod\u00e8le aurait d\u00e9j\u00e0 \u00ab entrevu \u00bb le test : c'est la fuite de donn\u00e9es.</span></span>"
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "BYtC",
+      "code_hash": "50e4289d42ae9fbcd9764a7d4c524ef2",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><h2 id=\"les-cinq-modeles-en-une-phrase\">Les cinq mod\u00e8les en une phrase</h2>\n<table>\n<thead>\n<tr>\n<th>Mod\u00e8le</th>\n<th>L'id\u00e9e</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td><strong>Dummy</strong></td>\n<td>R\u00e9pond toujours le taux moyen d'immobilisation, sans regarder le bus. Sert de plancher : un vrai mod\u00e8le doit faire mieux</td>\n</tr>\n<tr>\n<td><strong>R\u00e9gression logistique</strong></td>\n<td>Donne un poids \u00e0 chaque mesure (\u00e2ge, vibrations, alertes...) et les additionne pour obtenir un risque. Simple et lisible</td>\n</tr>\n<tr>\n<td><strong>KNN</strong></td>\n<td>Cherche les 25 bus les plus ressemblants dans le pass\u00e9 et reprend leur sort</td>\n</tr>\n<tr>\n<td><strong>Arbre de d\u00e9cision</strong></td>\n<td>Encha\u00eene des questions oui/non (\u00ab vibrations &gt; x ? \u00bb) jusqu'\u00e0 une d\u00e9cision</td>\n</tr>\n<tr>\n<td><strong>For\u00eat al\u00e9atoire</strong></td>\n<td>300 arbres qui votent ensemble</td>\n</tr>\n</tbody>\n</table>\n<span class=\"paragraph\">Les r\u00e9glages sont fix\u00e9s \u00e0 l'avance pour ne pas trop coller aux donn\u00e9es. Tous sont compar\u00e9s sur <strong>les m\u00eames 5 d\u00e9coupes</strong>,\navec la m\u00eame note : l'<strong>AP</strong>, car on cherche surtout \u00e0 bien rep\u00e9rer la classe rare et co\u00fbteuse, les bus qui vont \u00eatre immobilis\u00e9s.</span></span>"
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "RGSE",
+      "code_hash": "9892025081f8eb499538b389c43bd1d7",
+      "outputs": [
+        {
+          "type": "error",
+          "ename": "exception",
+          "evalue": "An ancestor raised an exception (FileNotFoundError): ",
+          "traceback": null
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "Kclp",
+      "code_hash": "c6a7471431fdf4ae6324e74d34bdacb2",
+      "outputs": [
+        {
+          "type": "error",
+          "ename": "exception",
+          "evalue": "An ancestor raised an exception (FileNotFoundError): ",
+          "traceback": null
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "emfo",
+      "code_hash": "2bdad2f6f138f5d16c7cf356bd7b4be7",
+      "outputs": [
+        {
+          "type": "error",
+          "ename": "exception",
+          "evalue": "An ancestor raised an exception (FileNotFoundError): ",
+          "traceback": null
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "Hstk",
+      "code_hash": "f94bece938ba8901108ae121c4c25a41",
+      "outputs": [
+        {
+          "type": "error",
+          "ename": "exception",
+          "evalue": "An ancestor raised an exception (FileNotFoundError): ",
+          "traceback": null
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "nWHF",
+      "code_hash": "c39e49fd4607ddfad1eb1f620338157a",
+      "outputs": [
+        {
+          "type": "error",
+          "ename": "exception",
+          "evalue": "An ancestor raised an exception (FileNotFoundError): ",
+          "traceback": null
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "iLit",
+      "code_hash": "1119fedb877460c0c8cf6e69a9a3aef3",
+      "outputs": [
+        {
+          "type": "error",
+          "ename": "exception",
+          "evalue": "An ancestor raised an exception (FileNotFoundError): ",
+          "traceback": null
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "ZHCJ",
+      "code_hash": "85601c25e108e335e3519ec1417689ca",
+      "outputs": [
+        {
+          "type": "error",
+          "ename": "exception",
+          "evalue": "An ancestor raised an exception (FileNotFoundError): ",
+          "traceback": null
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "ROlb",
+      "code_hash": "fd17bacd3c542d683d85f2c69321727f",
+      "outputs": [
+        {
+          "type": "error",
+          "ename": "exception",
+          "evalue": "An ancestor raised an exception (FileNotFoundError): ",
+          "traceback": null
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "qnkX",
+      "code_hash": "ef883079bede884ff00fcbbad75999b0",
+      "outputs": [
+        {
+          "type": "error",
+          "ename": "exception",
+          "evalue": "An ancestor raised an exception (FileNotFoundError): ",
+          "traceback": null
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "TqIu",
+      "code_hash": "97d4f0d37ef0c55036b5be19d1b67d7c",
+      "outputs": [
+        {
+          "type": "error",
+          "ename": "exception",
+          "evalue": "An ancestor raised an exception (FileNotFoundError): ",
+          "traceback": null
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "Vxnm",
+      "code_hash": "aa684f7171c9cb867ff93ac5c17ec83f",
+      "outputs": [
+        {
+          "type": "error",
+          "ename": "exception",
+          "evalue": "An ancestor raised an exception (FileNotFoundError): ",
+          "traceback": null
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "DnEU",
+      "code_hash": "ffd1084407a1ab29f00726c48d3959e8",
+      "outputs": [
+        {
+          "type": "error",
+          "ename": "exception",
+          "evalue": "An ancestor raised an exception (FileNotFoundError): ",
+          "traceback": null
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "ulZA",
+      "code_hash": "3df6811ff191a2f81ed3ba65e5f306c0",
+      "outputs": [
+        {
+          "type": "error",
+          "ename": "exception",
+          "evalue": "An ancestor raised an exception (FileNotFoundError): ",
+          "traceback": null
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "ecfG",
+      "code_hash": "521866714a70f75ec6d9fdd6a255b1fb",
+      "outputs": [
+        {
+          "type": "error",
+          "ename": "exception",
+          "evalue": "An ancestor raised an exception (FileNotFoundError): ",
+          "traceback": null
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "Pvdt",
+      "code_hash": "b65fc89cbc322c3de43e30993f271095",
+      "outputs": [
+        {
+          "type": "error",
+          "ename": "exception",
+          "evalue": "An ancestor raised an exception (FileNotFoundError): ",
+          "traceback": null
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "ZBYS",
+      "code_hash": "e693407071e1b721bcf1d116ecf12fc1",
+      "outputs": [
+        {
+          "type": "error",
+          "ename": "exception",
+          "evalue": "An ancestor raised an exception (FileNotFoundError): ",
+          "traceback": null
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "aLJB",
+      "code_hash": "7a9713bdddb2123469326ff16b2a3553",
+      "outputs": [
+        {
+          "type": "error",
+          "ename": "exception",
+          "evalue": "An ancestor raised an exception (FileNotFoundError): ",
+          "traceback": null
+        }
+      ],
+      "console": []
+    }
+  ]
+}

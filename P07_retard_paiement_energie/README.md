@@ -154,21 +154,105 @@ Test : AP 0,325 ; ROC-AUC 0,737 ; Brier 0,0858.
 
 | N° | Diapositive | Message à dire |
 |---|---|---|
-| 1 | Titre | Le prétraitement est appris sur le train seul. |
-| 2 | Comparaison | Mêmes plis pour les quatre modèles. |
-| 3 | Stabilité | La logistique est devant, mais de peu. |
-| 4 | Seuil | 0,5 ne relance personne ; on descend à 0,104. |
-| 5 | Test | 23 retards détectés sur 33. |
-| 6 | Diagnostics | Les courbes sont au-dessus du hasard. |
-| 7 | Confiance | Le score du test est probablement optimiste. |
-| 8 | Erreurs | Les retards manqués ont un historique d'apparence saine. |
-| 9 | Type de client | Écarts à surveiller, non établis. |
-| 10 | Zone | Trop peu de cas pour conclure. |
-| 11 | Variables influentes | Associations, pas causes. |
-| 12 | Contrôle du rappel | L'exclure ne coûte presque rien. |
-| 13 | Limites | Aide à la décision avec contrôle humain. |
+| 1 | Titre | La question : à qui envoyer un rappel ? |
+| 2 | Coût des erreurs | Rappel inutile : 1. Retard manqué : 6. |
+| 3 | Comparaison | Mêmes épreuves pour les quatre méthodes. |
+| 4 | Stabilité | Un peu mieux que le hasard, pas davantage. |
+| 5 | Seuil | On rappelle au-delà de 10,4 % de risque. |
+| 6 | Test | Les chiffres détaillés. |
+| 7 | En clair sur 330 factures | 146 points avec le modèle, 198 sans rappel, 297 en rappelant tout le monde. |
+| 8 | Rappel et sanction | 79 signalés sur 100 auraient payé à temps. |
+| 9 | Diagnostics | Attraper plus de retards coûte plus de rappels inutiles. |
+| 10 | Confiance | Le score du test est probablement optimiste. |
+| 11 | Erreurs | Les retards manqués ressemblaient à de bons payeurs. |
+| 12 | Type de client | Écarts à surveiller, non établis. |
+| 13 | Zone | Aucun traitement différent selon la zone. |
+| 14 | Variables influentes | Tendances observées, pas causes. |
+| 15 | Contrôle du rappel | L'exclure ne coûte presque rien. |
+| 16 | Limites | Aide à la décision ; vérifier que les rappels sont efficaces. |
 
-## 6. Les questions probables
+## 6. Lire les graphiques
+
+Pour chaque graphique : ce qu'on voit, comment le lire, et la phrase à retenir.
+
+### Notebook 1
+
+#### 6.1 Plages de valeurs (trois nuages de points)
+
+- **Ce qu'on voit.** Une consommation, un retard moyen et un montant, pour chaque facture. Chaque point est une facture, l'axe horizontal est simplement son numéro de ligne.
+- **Comment le lire.** Un nuage compact et continu représente les valeurs normales. Un point isolé, très loin des autres, est suspect. L'échelle de la consommation est logarithmique pour que les points à 99999 et à -50 tiennent sur le même graphique.
+- **À retenir.** Les points isolés de la consommation (99999, -50) et du retard moyen (-5, 400) sont impossibles : on les traite. Les montants forment un nuage continu avec une longue queue : on les garde.
+
+#### 6.2 Répartition de la cible (barres horizontales)
+
+- **Ce qu'on voit.** Le nombre de factures payées à temps (1508) et en retard (166).
+- **Comment le lire.** Plus la barre est longue, plus il y a de factures.
+- **À retenir.** Les retards sont rares (environ 10 %). Un modèle qui répondrait toujours « pas de retard » aurait raison 9 fois sur 10 : l'exactitude est donc trompeuse, d'où le choix de l'AP.
+
+#### 6.3 Exploration (trois graphiques côte à côte)
+
+- **Impayés sur 12 mois.** Chaque barre est le pourcentage de retards parmi les clients ayant ce nombre d'impayés ; le `n` indique la taille du groupe. Le taux passe de 6 % (aucun impayé) à 14 % (deux impayés), puis redescend pour « 3 et plus », un groupe plus petit.
+- **Type de client.** Mêmes barres, pour Commerce, Ménage et PME. Les taux sont proches (9 à 11 %).
+- **Retard moyen sur 6 mois (boîtes à moustaches).** La boîte contient la moitié centrale des clients, le trait orange est la médiane, les moustaches montrent l'étendue. Les deux boîtes se recouvrent largement.
+- **À retenir.** Il existe un lien entre l'historique et le retard, mais il est faible : on peut s'attendre à un modèle peu performant. Un lien n'est pas une cause.
+
+### Notebook 2
+
+#### 6.4 Stabilité des modèles (points et losanges)
+
+- **Ce qu'on voit.** Une ligne par modèle. Chaque point est la note d'AP obtenue sur un des 5 plis, le losange rouge est la moyenne, la ligne pointillée verticale est le hasard (environ 0,10).
+- **Comment le lire.** Plus un losange est à droite, meilleur est le modèle. Des points très étalés indiquent un résultat instable.
+- **À retenir.** La régression logistique a la meilleure moyenne, mais l'écart avec les autres est petit devant l'étalement des points. L'un de ses plis (environ 0,27) tire la moyenne vers le haut : le gain est réel mais fragile.
+
+#### 6.5 Courbe coût-seuil (validation)
+
+- **Ce qu'on voit.** En abscisse, le seuil de risque à partir duquel on envoie un rappel. En ordonnée, le coût moyen par facture.
+- **Comment le lire.**
+  - À gauche (seuil très bas), on rappelle presque tout le monde : le coût est proche de 0,90.
+  - À droite (seuil élevé), on ne rappelle personne : le coût se stabilise à 0,60, soit 6 fois la proportion de retards.
+  - Entre les deux, la courbe passe par un minimum : c'est le **seuil retenu** (ligne rouge, 0,104).
+  - La ligne grise pointillée est le seuil théorique $1/7 \approx 0{,}143$. La ligne noire en pointillés courts est le seuil habituel 0,5, qui ne déclenche aucun rappel.
+- **À retenir.** Le bon seuil n'est pas 0,5 : comme manquer un retard coûte 6 fois plus qu'un rappel inutile, on accepte de rappeler dès que le risque dépasse environ 10 %. La courbe est irrégulière car elle repose sur seulement 33 retards.
+
+#### 6.6 Coût total sur 330 factures (barres horizontales)
+
+- **Ce qu'on voit.** Le coût total, en points, de trois politiques : ne rappeler personne (198), suivre le modèle (146), rappeler tout le monde (297).
+- **Comment le lire.** La barre la plus courte est la meilleure politique.
+- **À retenir.** Suivre le modèle coûte le moins. Rappeler tout le monde est le pire choix, car 9 clients sur 10 paient à temps.
+
+#### 6.7 Diagnostics sur le test (trois graphiques)
+
+**Matrice de confusion (à gauche)**
+
+- **Ce qu'on voit.** Quatre cases : 211 clients à temps sans rappel, 86 clients à temps rappelés pour rien, 10 retards manqués, 23 retards détectés. Plus la case est foncée, plus elle contient de factures.
+- **Comment le lire.** Les lignes sont la réalité, les colonnes sont la décision. La diagonale (211 et 23) regroupe les bonnes décisions.
+- **À retenir.** Sur 33 retards, 23 sont détectés, au prix de 86 rappels inutiles.
+
+**Courbe précision-rappel (au centre)**
+
+- **Ce qu'on voit.** En abscisse, la part des retards détectés (rappel). En ordonnée, la part des rappels réellement utiles (précision). La ligne pointillée horizontale est la précision du hasard (environ 0,10).
+- **Comment le lire.** On part des clients les plus risqués (à gauche) et on en ajoute progressivement. En détectant plus de retards, on envoie plus de rappels inutiles, donc la courbe descend. Une courbe au-dessus des pointillés est meilleure que le hasard. L'aire sous la courbe est l'AP.
+- **À retenir.** Le début de la courbe est le meilleur : les clients du haut de la liste sont ceux qu'il faut rappeler en premier.
+
+**Courbe ROC (à droite)**
+
+- **Ce qu'on voit.** En abscisse, la part des bons payeurs rappelés à tort. En ordonnée, la part des retards détectés. La diagonale pointillée est le tirage au sort.
+- **Comment le lire.** Plus la courbe s'éloigne de la diagonale vers le coin supérieur gauche, mieux c'est. Notre décision correspond à un point de la courbe : environ 29 % des bons payeurs rappelés (86 sur 297) pour 70 % des retards détectés (23 sur 33).
+- **À retenir.** Le modèle fait mieux que le hasard, sans être très tranchant.
+
+#### 6.8 Sous-groupes : type de client et zone (deux graphiques en barres chacun)
+
+- **Ce qu'on voit.** Pour chaque groupe, deux barres : à gauche le rappel (part des retards détectés), à droite le coût moyen par facture.
+- **Comment le lire.** On compare les barres d'un groupe à l'autre. Un groupe nettement plus bas en rappel ou plus haut en coût serait moins bien servi par le modèle. Le nombre de retards de chaque groupe figure dans le tableau juste au-dessus.
+- **À retenir.** Les écarts existent (par exemple un rappel de 0,57 pour les Ménages contre 0,78 pour les PME, ou un coût de 0,28 en Banlieue contre 0,61 à Kaolack). Mais chaque groupe contient très peu de retards, et un seul client suffit à déplacer une barre. Il ne faut donc rien conclure.
+
+#### 6.9 Variables influentes (barres horizontales)
+
+- **Ce qu'on voit.** Les 10 variables qui pèsent le plus dans le score de risque de la régression logistique.
+- **Comment le lire.** Une barre rouge (vers la droite) augmente le risque estimé, une barre bleue (vers la gauche) le diminue. Plus la barre est longue, plus le poids est fort. Les variables numériques sont standardisées, leurs poids sont donc comparables entre eux.
+- **À retenir.** Les impayés passés, le retard moyen passé et le montant impayé augmentent le risque, un contrat ancien le diminue. Ce sont des associations, pas des causes.
+
+## 7. Les questions probables
 
 ### Sur le contrat et les données
 
@@ -233,10 +317,16 @@ Sur le test, le coût passe de 0,600 à 0,442, soit environ 26 % de moins. Sur l
 **Impayés élevés : est-ce la cause des retards ?**
 Non. Le modèle repère des associations. Prouver une cause demanderait une expérience ou une méthode d'inférence causale.
 
+**Pourquoi ne pas sanctionner les clients signalés ?**
+Environ 79 sur 100 auraient payé à temps. Un rappel envoyé à tort est sans gravité, une pénalité ou une coupure ne l'est pas.
+
+**Les rappels réduisent-ils vraiment les retards ?**
+Nos données ne le montrent pas, et le calcul de coût le suppose. Il faudrait comparer des clients rappelés et non rappelés, tirés au sort.
+
 **Comment l'améliorer ?**
 Plus d'historique par client, des variables de comportement de paiement, et une validation sur des mois postérieurs à l'apprentissage.
 
-## 7. Lancer la présentation
+## 8. Lancer la présentation
 
 Depuis le dossier du projet :
 

@@ -1,0 +1,224 @@
+{
+  "version": "1",
+  "metadata": {
+    "marimo_version": "0.26.1",
+    "script_metadata_hash": null
+  },
+  "cells": [
+    {
+      "id": "Hbol",
+      "code_hash": "b2c0c341872988d305d9572998cc1f75",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/html": "<div style='display: flex;flex: 1;flex-direction: column;justify-content: flex-start;align-items: normal;flex-wrap: nowrap;gap: 0.5rem'><marimo-ui-element object-id='Hbol-1' random-id='7e34c10b-a092-4887-5e3e-a9ac54894d64'><marimo-anywidget data-initial-value='{&quot;model_id&quot;:&quot;f01becfcd72f4a6a9a5f5473355033f5&quot;}' data-label='null' data-model-id='&quot;f01becfcd72f4a6a9a5f5473355033f5&quot;'></marimo-anywidget></marimo-ui-element></div>"
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "MJUe",
+      "code_hash": "30de2f3ecc4670ba7e918db4849a24b0",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><h1 id=\"projet-09-predire-limmobilisation-dun-bus-sous-14-jours\">Projet 09 : pr\u00e9dire l'immobilisation d'un bus sous 14 jours</h1>\n<span class=\"paragraph\"><strong>Partie 1 sur 2 : contrat de pr\u00e9diction, audit et nettoyage des donn\u00e9es</strong></span>\n<span class=\"paragraph\">Apprentissage supervis\u00e9, classification binaire.\nJeu de donn\u00e9es enti\u00e8rement synth\u00e9tique, volontairement d\u00e9grad\u00e9.</span>\n<span class=\"paragraph\">Partie 2 : comparaison des mod\u00e8les, seuil de d\u00e9cision, \u00e9valuation sur le test.</span></span>"
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "vblA",
+      "code_hash": "24b76758648af1a88359b7761a1de4ec",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><h2 id=\"contrat-de-prediction\">Contrat de pr\u00e9diction</h2>\n<table>\n<thead>\n<tr>\n<th>\u00c9l\u00e9ment</th>\n<th>Choix</th>\n<th>Justification</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Unit\u00e9 d'observation</td>\n<td>Un contr\u00f4le d'un bus \u00e0 une date donn\u00e9e</td>\n<td>Une ligne = une d\u00e9cision de maintenance \u00e0 prendre</td>\n</tr>\n<tr>\n<td>Cible</td>\n<td><code>immobilisation_14j</code></td>\n<td>\u00c9v\u00e9nement que la maintenance pr\u00e9ventive cherche \u00e0 \u00e9viter</td>\n</tr>\n<tr>\n<td>Classe positive</td>\n<td>1 : bus immobilis\u00e9 dans les 14 jours suivant le contr\u00f4le</td>\n<td>Les erreurs co\u00fbtent cher sur cette classe (FN = 8, FP = 2)</td>\n</tr>\n<tr>\n<td>Moment de la pr\u00e9diction</td>\n<td>Au moment du contr\u00f4le (<code>date_controle</code>)</td>\n<td>On ne doit conna\u00eetre que ce qui existe \u00e0 cet instant</td>\n</tr>\n<tr>\n<td>Variables autoris\u00e9es (X)</td>\n<td>D\u00e9p\u00f4t, type, \u00e2ge, km total, km depuis maintenance, consommation, temp\u00e9rature, pression d'huile, vibrations, alertes 7 j, incidents 30 j</td>\n<td>Mesures du bus au contr\u00f4le ; fen\u00eatres 7 j et 30 j qui se terminent au contr\u00f4le</td>\n</tr>\n<tr>\n<td>Colonnes exclues</td>\n<td><code>bus_id</code>, <code>date_controle</code>, <code>immobilisation_14j</code></td>\n<td>Identifiant sans pouvoir de g\u00e9n\u00e9ralisation ; date r\u00e9serv\u00e9e \u00e0 l'audit ; cible</td>\n</tr>\n</tbody>\n</table></span>"
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "bkHC",
+      "code_hash": "0b5cc14e21fc159472c72278eccbff28",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><h2 id=\"risque-de-fuite-et-metrique-retenue\">Risque de fuite et m\u00e9trique retenue</h2>\n<span class=\"paragraph\"><strong>Risque principal de fuite de donn\u00e9es</strong></span>\n<ul>\n<li>Calculer m\u00e9diane, moyenne ou \u00e9cart type sur tout le jeu avant la s\u00e9paration : le test influencerait le pr\u00e9traitement.\n  Toutes ces statistiques seront apprises sur le train, dans un <code>Pipeline</code>.</li>\n<li>Les doublons doivent \u00eatre supprim\u00e9s avant la s\u00e9paration, sinon un m\u00eame contr\u00f4le peut se retrouver dans le train et dans le test.</li>\n<li><code>alertes_tableau_7j</code> et <code>incidents_30j</code> doivent se terminer au contr\u00f4le. C'est une hypoth\u00e8se sur la source, non v\u00e9rifiable dans le fichier.</li>\n</ul>\n<span class=\"paragraph\"><strong>M\u00e9trique principale : la pr\u00e9cision moyenne (AP)</strong></span>\n<ul>\n<li>Elle r\u00e9sume la courbe pr\u00e9cision-rappel : \u00e0 chaque niveau de rappel, la part de vrais positifs parmi les bus signal\u00e9s (d\u00e9nominateur : bus signal\u00e9s).</li>\n<li>Elle ignore les vrais n\u00e9gatifs, nombreux ici, contrairement \u00e0 la ROC-AUC qui peut para\u00eetre flatteuse.</li>\n<li>Le seuil de d\u00e9cision sera choisi ensuite avec le co\u00fbt m\u00e9tier (FN = 8, FP = 2).</li>\n</ul></span>"
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "lEQa",
+      "code_hash": "9ed453bd9ccbcaf45be1c7fca39dc612",
+      "outputs": [
+        {
+          "type": "error",
+          "ename": "exception",
+          "evalue": "[Errno 2] No such file or directory: '/home/khadimnm/Documents/IPSL/Cours/Apprentissage-Supervise/TP/classification/P09_maintenance_bus/data/P09_maintenance_bus_sale.csv'",
+          "traceback": "<span class=\"codehilite\"><div class=\"highlight\"><pre><span></span><span class=\"gt\">Traceback (most recent call last):</span>\n  File <span class=\"nb\">\"/tmp/marimo_14280/__marimo__cell_lEQa_.py\"</span>, line <span class=\"m\">1</span>, in <span class=\"n\">&lt;module&gt;</span>\n<span class=\"w\">    </span><span class=\"n\">brut</span> <span class=\"o\">=</span> <span class=\"n\">pd</span><span class=\"o\">.</span><span class=\"n\">read_csv</span><span class=\"p\">(</span><span class=\"n\">mo</span><span class=\"o\">.</span><span class=\"n\">notebook_dir</span><span class=\"p\">()</span> <span class=\"o\">/</span> <span class=\"s2\">\"data\"</span> <span class=\"o\">/</span> <span class=\"s2\">\"P09_maintenance_bus_sale.csv\"</span><span class=\"p\">)</span>\n  File <span class=\"nb\">\"/home/khadimnm/Documents/IPSL/Cours/Apprentissage-Supervise/TP/classification/.venv/lib/python3.15/site-packages/pandas/io/parsers/readers.py\"</span>, line <span class=\"m\">1876</span>, in <span class=\"n\">read_csv</span>\n<span class=\"w\">    </span><span class=\"k\">return</span> <span class=\"n\">_read</span><span class=\"p\">(</span><span class=\"n\">filepath_or_buffer</span><span class=\"p\">,</span> <span class=\"n\">kwds</span><span class=\"p\">)</span>\n  File <span class=\"nb\">\"/home/khadimnm/Documents/IPSL/Cours/Apprentissage-Supervise/TP/classification/.venv/lib/python3.15/site-packages/pandas/io/parsers/readers.py\"</span>, line <span class=\"m\">425</span>, in <span class=\"n\">_read</span>\n<span class=\"w\">    </span><span class=\"n\">parser</span> <span class=\"o\">=</span> <span class=\"n\">TextFileReader</span><span class=\"p\">(</span><span class=\"n\">filepath_or_buffer</span><span class=\"p\">,</span> <span class=\"o\">**</span><span class=\"n\">kwds</span><span class=\"p\">)</span>\n  File <span class=\"nb\">\"/home/khadimnm/Documents/IPSL/Cours/Apprentissage-Supervise/TP/classification/.venv/lib/python3.15/site-packages/pandas/io/parsers/readers.py\"</span>, line <span class=\"m\">2731</span>, in <span class=\"n\">__init__</span>\n<span class=\"w\">    </span><span class=\"bp\">self</span><span class=\"o\">.</span><span class=\"n\">_engine</span> <span class=\"o\">=</span> <span class=\"bp\">self</span><span class=\"o\">.</span><span class=\"n\">_make_engine</span><span class=\"p\">(</span><span class=\"n\">f</span><span class=\"p\">,</span> <span class=\"bp\">self</span><span class=\"o\">.</span><span class=\"n\">engine</span><span class=\"p\">)</span>\n<span class=\"w\">                   </span><span class=\"pm\">~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^</span>\n  File <span class=\"nb\">\"/home/khadimnm/Documents/IPSL/Cours/Apprentissage-Supervise/TP/classification/.venv/lib/python3.15/site-packages/pandas/io/parsers/readers.py\"</span>, line <span class=\"m\">2998</span>, in <span class=\"n\">_make_engine</span>\n<span class=\"w\">    </span><span class=\"bp\">self</span><span class=\"o\">.</span><span class=\"n\">handles</span> <span class=\"o\">=</span> <span class=\"n\">get_handle</span><span class=\"p\">(</span>\n<span class=\"w\">                   </span><span class=\"pm\">~~~~~~~~~~^</span>\n<span class=\"w\">    </span>    <span class=\"n\">f</span><span class=\"p\">,</span>\n<span class=\"w\">        </span><span class=\"pm\">^^</span>\n<span class=\"w\">    </span><span class=\"o\">...&lt;</span><span class=\"mi\">6</span> <span class=\"n\">lines</span><span class=\"o\">&gt;...</span>\n<span class=\"w\">    </span>    <span class=\"n\">storage_options</span><span class=\"o\">=</span><span class=\"bp\">self</span><span class=\"o\">.</span><span class=\"n\">options</span><span class=\"o\">.</span><span class=\"n\">get</span><span class=\"p\">(</span><span class=\"s2\">\"storage_options\"</span><span class=\"p\">,</span> <span class=\"kc\">None</span><span class=\"p\">),</span>\n<span class=\"w\">        </span><span class=\"pm\">^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^</span>\n<span class=\"w\">    </span><span class=\"p\">)</span>\n<span class=\"w\">    </span><span class=\"pm\">^</span>\n  File <span class=\"nb\">\"/home/khadimnm/Documents/IPSL/Cours/Apprentissage-Supervise/TP/classification/.venv/lib/python3.15/site-packages/pandas/io/common.py\"</span>, line <span class=\"m\">954</span>, in <span class=\"n\">get_handle</span>\n<span class=\"w\">    </span><span class=\"n\">handle</span> <span class=\"o\">=</span> <span class=\"nb\">open</span><span class=\"p\">(</span><span class=\"n\">handle</span><span class=\"p\">,</span> <span class=\"n\">ioargs</span><span class=\"o\">.</span><span class=\"n\">mode</span><span class=\"p\">)</span>\n<span class=\"gr\">FileNotFoundError</span>: <span class=\"n\">[Errno 2] No such file or directory: '/home/khadimnm/Documents/IPSL/Cours/Apprentissage-Supervise/TP/classification/P09_maintenance_bus/data/P09_maintenance_bus_sale.csv'</span>\n</pre></div>\n</span>"
+        }
+      ],
+      "console": [
+        {
+          "type": "stream",
+          "name": "stderr",
+          "text": "<span class=\"codehilite\"><div class=\"highlight\"><pre><span></span><span class=\"gt\">Traceback (most recent call last):</span>\n  File <span class=\"nb\">\"/tmp/marimo_14280/__marimo__cell_lEQa_.py\"</span>, line <span class=\"m\">1</span>, in <span class=\"n\">&lt;module&gt;</span>\n<span class=\"w\">    </span><span class=\"n\">brut</span> <span class=\"o\">=</span> <span class=\"n\">pd</span><span class=\"o\">.</span><span class=\"n\">read_csv</span><span class=\"p\">(</span><span class=\"n\">mo</span><span class=\"o\">.</span><span class=\"n\">notebook_dir</span><span class=\"p\">()</span> <span class=\"o\">/</span> <span class=\"s2\">\"data\"</span> <span class=\"o\">/</span> <span class=\"s2\">\"P09_maintenance_bus_sale.csv\"</span><span class=\"p\">)</span>\n  File <span class=\"nb\">\"/home/khadimnm/Documents/IPSL/Cours/Apprentissage-Supervise/TP/classification/.venv/lib/python3.15/site-packages/pandas/io/parsers/readers.py\"</span>, line <span class=\"m\">1876</span>, in <span class=\"n\">read_csv</span>\n<span class=\"w\">    </span><span class=\"k\">return</span> <span class=\"n\">_read</span><span class=\"p\">(</span><span class=\"n\">filepath_or_buffer</span><span class=\"p\">,</span> <span class=\"n\">kwds</span><span class=\"p\">)</span>\n  File <span class=\"nb\">\"/home/khadimnm/Documents/IPSL/Cours/Apprentissage-Supervise/TP/classification/.venv/lib/python3.15/site-packages/pandas/io/parsers/readers.py\"</span>, line <span class=\"m\">425</span>, in <span class=\"n\">_read</span>\n<span class=\"w\">    </span><span class=\"n\">parser</span> <span class=\"o\">=</span> <span class=\"n\">TextFileReader</span><span class=\"p\">(</span><span class=\"n\">filepath_or_buffer</span><span class=\"p\">,</span> <span class=\"o\">**</span><span class=\"n\">kwds</span><span class=\"p\">)</span>\n  File <span class=\"nb\">\"/home/khadimnm/Documents/IPSL/Cours/Apprentissage-Supervise/TP/classification/.venv/lib/python3.15/site-packages/pandas/io/parsers/readers.py\"</span>, line <span class=\"m\">2731</span>, in <span class=\"n\">__init__</span>\n<span class=\"w\">    </span><span class=\"bp\">self</span><span class=\"o\">.</span><span class=\"n\">_engine</span> <span class=\"o\">=</span> <span class=\"bp\">self</span><span class=\"o\">.</span><span class=\"n\">_make_engine</span><span class=\"p\">(</span><span class=\"n\">f</span><span class=\"p\">,</span> <span class=\"bp\">self</span><span class=\"o\">.</span><span class=\"n\">engine</span><span class=\"p\">)</span>\n<span class=\"w\">                   </span><span class=\"pm\">~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^</span>\n  File <span class=\"nb\">\"/home/khadimnm/Documents/IPSL/Cours/Apprentissage-Supervise/TP/classification/.venv/lib/python3.15/site-packages/pandas/io/parsers/readers.py\"</span>, line <span class=\"m\">2998</span>, in <span class=\"n\">_make_engine</span>\n<span class=\"w\">    </span><span class=\"bp\">self</span><span class=\"o\">.</span><span class=\"n\">handles</span> <span class=\"o\">=</span> <span class=\"n\">get_handle</span><span class=\"p\">(</span>\n<span class=\"w\">                   </span><span class=\"pm\">~~~~~~~~~~^</span>\n<span class=\"w\">    </span>    <span class=\"n\">f</span><span class=\"p\">,</span>\n<span class=\"w\">        </span><span class=\"pm\">^^</span>\n<span class=\"w\">    </span><span class=\"o\">...&lt;</span><span class=\"mi\">6</span> <span class=\"n\">lines</span><span class=\"o\">&gt;...</span>\n<span class=\"w\">    </span>    <span class=\"n\">storage_options</span><span class=\"o\">=</span><span class=\"bp\">self</span><span class=\"o\">.</span><span class=\"n\">options</span><span class=\"o\">.</span><span class=\"n\">get</span><span class=\"p\">(</span><span class=\"s2\">\"storage_options\"</span><span class=\"p\">,</span> <span class=\"kc\">None</span><span class=\"p\">),</span>\n<span class=\"w\">        </span><span class=\"pm\">^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^</span>\n<span class=\"w\">    </span><span class=\"p\">)</span>\n<span class=\"w\">    </span><span class=\"pm\">^</span>\n  File <span class=\"nb\">\"/home/khadimnm/Documents/IPSL/Cours/Apprentissage-Supervise/TP/classification/.venv/lib/python3.15/site-packages/pandas/io/common.py\"</span>, line <span class=\"m\">954</span>, in <span class=\"n\">get_handle</span>\n<span class=\"w\">    </span><span class=\"n\">handle</span> <span class=\"o\">=</span> <span class=\"nb\">open</span><span class=\"p\">(</span><span class=\"n\">handle</span><span class=\"p\">,</span> <span class=\"n\">ioargs</span><span class=\"o\">.</span><span class=\"n\">mode</span><span class=\"p\">)</span>\n<span class=\"gr\">FileNotFoundError</span>: <span class=\"n\">[Errno 2] No such file or directory: '/home/khadimnm/Documents/IPSL/Cours/Apprentissage-Supervise/TP/classification/P09_maintenance_bus/data/P09_maintenance_bus_sale.csv'</span>\n</pre></div>\n</span>",
+          "mimetype": "application/vnd.marimo+traceback"
+        }
+      ]
+    },
+    {
+      "id": "PKri",
+      "code_hash": "eb4db11f1b4423111dba0e76a318dd6d",
+      "outputs": [
+        {
+          "type": "error",
+          "ename": "exception",
+          "evalue": "An ancestor raised an exception (FileNotFoundError): ",
+          "traceback": null
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "Xref",
+      "code_hash": "8b4a90bc1e7bdc2eb070763bec0d9604",
+      "outputs": [
+        {
+          "type": "error",
+          "ename": "exception",
+          "evalue": "An ancestor raised an exception (FileNotFoundError): ",
+          "traceback": null
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "SFPL",
+      "code_hash": "7b771cfe64ea82c6a688acd59d60d426",
+      "outputs": [
+        {
+          "type": "error",
+          "ename": "exception",
+          "evalue": "An ancestor raised an exception (FileNotFoundError): ",
+          "traceback": null
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "BYtC",
+      "code_hash": "0dc1878e5c4452450bf6738a3555fd45",
+      "outputs": [
+        {
+          "type": "error",
+          "ename": "exception",
+          "evalue": "An ancestor raised an exception (FileNotFoundError): ",
+          "traceback": null
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "RGSE",
+      "code_hash": "abe90710956cbd2eb6b8bc09183f840c",
+      "outputs": [
+        {
+          "type": "error",
+          "ename": "exception",
+          "evalue": "An ancestor raised an exception (FileNotFoundError): ",
+          "traceback": null
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "Kclp",
+      "code_hash": "c963dcb7bfa5f5f111d91759672a1347",
+      "outputs": [
+        {
+          "type": "error",
+          "ename": "exception",
+          "evalue": "An ancestor raised an exception (FileNotFoundError): ",
+          "traceback": null
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "emfo",
+      "code_hash": "b2da49004962d367cda824efa00eebaa",
+      "outputs": [
+        {
+          "type": "error",
+          "ename": "exception",
+          "evalue": "An ancestor raised an exception (FileNotFoundError): ",
+          "traceback": null
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "Hstk",
+      "code_hash": "03aef30ee124ba42b04df363797f63ef",
+      "outputs": [
+        {
+          "type": "error",
+          "ename": "exception",
+          "evalue": "An ancestor raised an exception (FileNotFoundError): ",
+          "traceback": null
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "nWHF",
+      "code_hash": "a352acaa7a2fd645967465ad046f112f",
+      "outputs": [
+        {
+          "type": "error",
+          "ename": "exception",
+          "evalue": "An ancestor raised an exception (FileNotFoundError): ",
+          "traceback": null
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "iLit",
+      "code_hash": "07b727f1992d9b8bdd7160959411a0e3",
+      "outputs": [
+        {
+          "type": "error",
+          "ename": "exception",
+          "evalue": "An ancestor raised an exception (FileNotFoundError): ",
+          "traceback": null
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "ZHCJ",
+      "code_hash": "50e3974c5e7cccf0529b329c33f5a5c0",
+      "outputs": [
+        {
+          "type": "error",
+          "ename": "exception",
+          "evalue": "An ancestor raised an exception (FileNotFoundError): ",
+          "traceback": null
+        }
+      ],
+      "console": []
+    }
+  ]
+}

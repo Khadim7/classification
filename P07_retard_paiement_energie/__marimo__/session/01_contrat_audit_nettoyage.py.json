@@ -12,7 +12,7 @@
         {
           "type": "data",
           "data": {
-            "text/html": "<div style='display: flex;flex: 1;flex-direction: column;justify-content: flex-start;align-items: normal;flex-wrap: nowrap;gap: 0.5rem'><marimo-ui-element object-id='Hbol-1' random-id='73de90fb-4c13-7e2e-92ee-6776dd48951c'><marimo-anywidget data-initial-value='{&quot;model_id&quot;:&quot;a3cbc624b061439c992ad6405ca7991b&quot;}' data-label='null' data-model-id='&quot;a3cbc624b061439c992ad6405ca7991b&quot;'></marimo-anywidget></marimo-ui-element></div>"
+            "text/html": "<div style='display: flex;flex: 1;flex-direction: column;justify-content: flex-start;align-items: normal;flex-wrap: nowrap;gap: 0.5rem'><marimo-ui-element object-id='Hbol-1' random-id='22cd1f41-0045-a739-5f10-8daad8041d20'><marimo-anywidget data-initial-value='{&quot;model_id&quot;:&quot;f5eb104dd0f34dd5bc6ddbc36119965a&quot;}' data-label='null' data-model-id='&quot;f5eb104dd0f34dd5bc6ddbc36119965a&quot;'></marimo-anywidget></marimo-ui-element></div>"
           }
         }
       ],

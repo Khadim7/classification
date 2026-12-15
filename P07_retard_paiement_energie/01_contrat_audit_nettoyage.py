@@ -2,11 +2,14 @@
 # requires-python = ">=3.11"
 # dependencies = ["marimo", "polars", "numpy", "matplotlib", "scikit-learn"]
 # ///
+
 import marimo
 
-__generated_with = "0.26.1"
-
-app = marimo.App(width="medium", layout_file="layouts/01_contrat_audit_nettoyage.slides.json")
+__generated_with = "0.25.2"
+app = marimo.App(
+    width="medium",
+    layout_file="layouts/01_contrat_audit_nettoyage.slides.json",
+)
 
 
 @app.cell(hide_code=True)
@@ -200,7 +203,7 @@ def _(brut, converti, pl):
 
 
 @app.cell(hide_code=True)
-def _(compte, mo, propre):
+def _(compte, mo):
     mo.md(f"""
     ## 3. Nettoyage : règles appliquées
 
